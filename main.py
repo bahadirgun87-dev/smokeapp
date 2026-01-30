@@ -85,7 +85,10 @@ async def get_sites():
         return response.data
     except Exception as e:
         logger.error(f"DB Error get_sites: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        detail = str(e)
+        if "PGRST204" in detail:
+            detail = "Database schema mismatch: 'name' column missing or schema cache out of date. Please run schema.sql in Supabase and reload PostgREST config."
+        raise HTTPException(status_code=500, detail=detail)
 
 @app.post("/api/sites", response_model=models.Site)
 async def create_site(site: models.SiteCreate):
@@ -97,7 +100,10 @@ async def create_site(site: models.SiteCreate):
         return response.data[0]
     except Exception as e:
         logger.error(f"DB Error create_site: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        detail = str(e)
+        if "PGRST204" in detail:
+            detail = "Database schema mismatch: 'name' column missing or schema cache out of date. Please run schema.sql in Supabase and reload PostgREST config."
+        raise HTTPException(status_code=500, detail=detail)
 
 @app.get("/api/scenarios/{site_url:path}", response_model=List[models.TestScenario])
 async def get_active_scenarios_by_url(site_url: str):
