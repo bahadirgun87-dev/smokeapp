@@ -1,4 +1,4 @@
-from pydantic import BaseModel, HttpUrl
+from pydantic import BaseModel, ConfigDict
 from typing import List, Optional
 from uuid import UUID
 from datetime import datetime
@@ -13,9 +13,7 @@ class SiteCreate(SiteBase):
 class Site(SiteBase):
     id: UUID
     created_at: datetime
-
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class TestScenarioBase(BaseModel):
     action_type: str
@@ -31,9 +29,7 @@ class TestScenario(TestScenarioBase):
     id: UUID
     site_id: UUID
     created_at: datetime
-
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class TestResult(BaseModel):
     success: bool
