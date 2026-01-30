@@ -42,16 +42,13 @@ def render_error(request: Request, message: str, error: str = None, status_code:
     logger.info(f"render_error called with: {message} | {error}")
     context = {
         "request": request,
-        "result": {
-            "success": False,
-            "message": message,
-            "error": error
-        }
+        "message": message,
+        "error": error
     }
     try:
         return templates.TemplateResponse(
             request=request,
-            name="test_result.html",
+            name="error.html",
             context=context,
             status_code=status_code
         )
@@ -141,22 +138,22 @@ async def create_scenario(scenario: models.TestScenarioCreate):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.delete("/api/scenarios/{scenario_id}")
-async def delete_scenario(scenario_id: UUID):
+async def delete_scenario(scenario_id: str):
     check_db()
     try:
-        await supabase.table("test_scenarios").delete().eq("id", str(scenario_id)).execute()
+        await supabase.table("test_scenarios").delete().eq("id", scenario_id).execute()
         return {"status": "success"}
     except Exception as e:
         logger.error(f"DB Error delete_scenario: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/run-test/{site_id}", response_model=models.TestResult)
-async def trigger_test(site_id: UUID):
+async def trigger_test(site_id: str):
     check_db()
     try:
         scenarios_res = await supabase.table("test_scenarios")\
             .select("*")\
-            .eq("site_id", str(site_id))\
+            .eq("site_id", site_id)\
             .eq("is_active", True)\
             .order("step_order")\
             .execute()
@@ -193,16 +190,16 @@ async def dashboard_add_site(request: Request, name: str = Form(...), url: str =
         return await global_exception_handler(request, e)
 
 @app.get("/dashboard/sites/{site_id}", response_class=HTMLResponse)
-async def dashboard_site_detail(request: Request, site_id: UUID):
+async def dashboard_site_detail(request: Request, site_id: str):
     check_db()
     try:
-        site_res = await supabase.table("sites").select("*").eq("id", str(site_id)).execute()
+        site_res = await supabase.table("sites").select("*").eq("id", site_id).execute()
         if not site_res.data:
             raise HTTPException(status_code=404, detail="Site not found")
 
         scenarios_res = await supabase.table("test_scenarios")\
             .select("*")\
-            .eq("site_id", str(site_id))\
+            .eq("site_id", site_id)\
             .order("step_order")\
             .execute()
 
@@ -220,7 +217,7 @@ async def dashboard_site_detail(request: Request, site_id: UUID):
 @app.post("/dashboard/scenarios")
 async def dashboard_add_scenario(
     request: Request,
-    site_id: UUID = Form(...),
+    site_id: str = Form(...),
     action_type: str = Form(...),
     selector: str = Form(None),
     value: str = Form(None),
@@ -241,7 +238,7 @@ async def dashboard_add_scenario(
         return await global_exception_handler(request, e)
 
 @app.post("/dashboard/scenarios/delete/{scenario_id}")
-async def dashboard_delete_scenario(request: Request, scenario_id: UUID, site_id: UUID = Form(...)):
+async def dashboard_delete_scenario(request: Request, scenario_id: str, site_id: str = Form(...)):
     check_db()
     try:
         await delete_scenario(scenario_id)
@@ -250,7 +247,7 @@ async def dashboard_delete_scenario(request: Request, scenario_id: UUID, site_id
         return await global_exception_handler(request, e)
 
 @app.post("/dashboard/run/{site_id}", response_class=HTMLResponse)
-async def dashboard_run_test(request: Request, site_id: UUID):
+async def dashboard_run_test(request: Request, site_id: str):
     check_db()
     try:
         result = await trigger_test(site_id)

@@ -1,6 +1,5 @@
 from pydantic import BaseModel, ConfigDict
 from typing import List, Optional
-from uuid import UUID
 from datetime import datetime
 
 class SiteBase(BaseModel):
@@ -11,7 +10,7 @@ class SiteCreate(SiteBase):
     pass
 
 class Site(SiteBase):
-    id: UUID
+    id: str  # Changed from UUID to str
     created_at: datetime
     model_config = ConfigDict(from_attributes=True)
 
@@ -23,11 +22,11 @@ class TestScenarioBase(BaseModel):
     is_active: bool = True
 
 class TestScenarioCreate(TestScenarioBase):
-    site_id: UUID
+    site_id: str  # Changed from UUID to str
 
 class TestScenario(TestScenarioBase):
-    id: UUID
-    site_id: UUID
+    id: str  # Changed from UUID to str
+    site_id: str  # Changed from UUID to str
     created_at: datetime
     model_config = ConfigDict(from_attributes=True)
 
