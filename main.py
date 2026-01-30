@@ -3,21 +3,33 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from typing import List
 from uuid import UUID
+from contextlib import asynccontextmanager
 
 import models
 import database
 import runner
 
-app = FastAPI(title="Playwright Smoke Test Engine")
+supabase = None
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global supabase
+    supabase = await database.get_supabase_async_client()
+    yield
+
+app = FastAPI(title="Playwright Smoke Test Engine", lifespan=lifespan)
 templates = Jinja2Templates(directory="templates")
-supabase = database.get_supabase_async_client()
 
 # --- API Endpoints ---
 
 @app.get("/api/sites", response_model=List[models.Site])
 async def get_sites():
-    response = await supabase.table("sites").select("*").execute()
-    return response.data
+    try:
+        response = await supabase.table("sites").select("*").execute()
+        return response.data
+    except Exception as e:
+        print(f"Error fetching sites: {e}")
+        return []
 
 @app.post("/api/sites", response_model=models.Site)
 async def create_site(site: models.SiteCreate):
@@ -75,7 +87,7 @@ async def trigger_test(site_id: UUID):
 @app.get("/dashboard", response_class=HTMLResponse)
 async def dashboard_index(request: Request):
     sites = await get_sites()
-    return templates.TemplateResponse("index.html", {"request": request, "sites": sites})
+    return templates.TemplateResponse(request, "index.html", {"sites": sites})
 
 @app.post("/dashboard/sites")
 async def dashboard_add_site(name: str = Form(...), url: str = Form(...)):
@@ -95,8 +107,7 @@ async def dashboard_site_detail(request: Request, site_id: UUID):
         .order("step_order")\
         .execute()
     
-    return templates.TemplateResponse("site_detail.html", {
-        "request": request, 
+    return templates.TemplateResponse(request, "site_detail.html", {
         "site": site_res.data[0], 
         "scenarios": scenarios_res.data
     })
@@ -127,7 +138,7 @@ async def dashboard_delete_scenario(scenario_id: UUID, site_id: UUID = Form(...)
 @app.post("/dashboard/run/{site_id}", response_class=HTMLResponse)
 async def dashboard_run_test(request: Request, site_id: UUID):
     result = await trigger_test(site_id)
-    return templates.TemplateResponse("test_result.html", {"request": request, "result": result})
+    return templates.TemplateResponse(request, "test_result.html", {"result": result})
 
 @app.get("/", response_class=RedirectResponse)
 async def root():
