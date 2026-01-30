@@ -6,15 +6,24 @@
 </head>
 <body class="container mt-5 text-center">
     <h1>Test Result</h1>
-    <div class="alert {{ 'alert-success' if result.success else 'alert-danger' }} mt-4">
-        <h2>{{ 'SUCCESS' if result.success else 'FAILED' }}</h2>
-        <p>{{ result.message }}</p>
-        {% if result.error %}
-            <hr>
-            <p class="text-start"><strong>Error Detail:</strong></p>
-            <pre class="text-start bg-light p-3">{{ result.error }}</pre>
-        {% endif %}
-    </div>
+
+    {% if result.success %}
+        <div class="alert alert-success mt-4">
+            <h2>SUCCESS</h2>
+            <p>{{ result.message }}</p>
+        </div>
+    {% else %}
+        <div class="alert alert-danger mt-4">
+            <h2>FAILED</h2>
+            <p>{{ result.message }}</p>
+            {% if result.error %}
+                <hr>
+                <p class="text-start"><strong>Error Detail:</strong></p>
+                <pre class="text-start bg-light p-3">{{ result.error }}</pre>
+            {% endif %}
+        </div>
+    {% endif %}
+
     <a href="/dashboard" class="btn btn-primary mt-3">Back to Dashboard</a>
 </body>
 </html>
